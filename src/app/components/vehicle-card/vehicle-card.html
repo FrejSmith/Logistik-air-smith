@@ -1,0 +1,47 @@
+<article class="card" [attr.aria-labelledby]="'vehicle-title-' + vehicle().id">
+  <header class="card__header">
+    <div>
+      <h3 class="card__title" [id]="'vehicle-title-' + vehicle().id">{{ vehicle().name }}</h3>
+      <p class="muted">Charge maximale : {{ vehicle().maxPayloadKg }} kg</p>
+    </div>
+    <span class="badge">{{ parcels().length }} colis</span>
+  </header>
+
+  <div class="load">
+    <span>Charge embarquée</span>
+    <span>{{ currentLoad() }} / {{ vehicle().maxPayloadKg }} kg</span>
+  </div>
+  <div
+    class="progress"
+    role="progressbar"
+    [attr.aria-label]="'Charge de ' + vehicle().name"
+    aria-valuemin="0"
+    [attr.aria-valuemax]="vehicle().maxPayloadKg"
+    [attr.aria-valuenow]="currentLoad()"
+    [attr.aria-valuetext]="currentLoad() + ' kg sur ' + vehicle().maxPayloadKg + ' kg'"
+  >
+    <div class="progress__bar" [style.width.%]="loadPercent()"></div>
+  </div>
+
+  <h4 class="card__subtitle">Colis embarqués</h4>
+  @if (parcels().length > 0) {
+    <ul class="list">
+      @for (parcel of parcels(); track parcel.id) {
+        <li class="list__item">
+          <!-- Interpolation native : le texte est échappé, aucun [innerHTML] -->
+          <span>{{ parcel.id }} · {{ parcel.recipient }} ({{ parcel.weightKg }} kg)</span>
+          <button
+            type="button"
+            class="btn"
+            [attr.aria-label]="'Retirer le colis ' + parcel.id + ' du véhicule ' + vehicle().name"
+            (click)="onRemove(parcel.id)"
+          >
+            Retirer
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="muted">Aucun colis embarqué.</p>
+  }
+</article>
