@@ -1,0 +1,61 @@
+<main class="container">
+  <p class="tag">Évaluation · Fleet dispatch</p>
+  <h1 class="title">Logistik Air</h1>
+
+  <section class="stats" aria-label="Indicateurs globaux">
+    <div class="stat">
+      <p class="stat__label">Colis à affecter</p>
+      <p class="stat__value stat__value--primary">{{ fleet.remainingCount() }}</p>
+    </div>
+    <div class="stat">
+      <p class="stat__label">Poids total embarqué</p>
+      <p class="stat__value">{{ fleet.totalLoadedKg() }} kg</p>
+    </div>
+  </section>
+
+  @if (fleet.errorMessage(); as error) {
+    <div class="alert" role="alert">{{ error }}</div>
+  }
+
+  <section aria-labelledby="vehicles-title">
+    <h2 id="vehicles-title" class="section-title">Véhicules</h2>
+    <div class="grid">
+      @for (vehicle of fleet.vehicles(); track vehicle.id) {
+        <app-vehicle-card
+          [vehicle]="vehicle"
+          [parcels]="fleet.parcelsOf(vehicle.id)"
+          [currentLoad]="fleet.loadOf(vehicle.id)"
+          (remove)="remove($event)"
+        />
+      }
+    </div>
+  </section>
+
+  <section aria-labelledby="unassigned-title">
+    <h2 id="unassigned-title" class="section-title">Colis non affectés</h2>
+    @if (fleet.unassignedParcels().length > 0) {
+      <ul class="parcels">
+        @for (parcel of fleet.unassignedParcels(); track parcel.id) {
+          <li class="parcel">
+            <!-- Interpolation native {{ }} : la balise <img> est affichée comme du texte -->
+            <span><strong>{{ parcel.id }}</strong> · {{ parcel.recipient }} · {{ parcel.weightKg }} kg</span>
+            <span class="parcel__actions">
+              @for (vehicle of fleet.vehicles(); track vehicle.id) {
+                <button
+                  type="button"
+                  class="btn"
+                  [attr.aria-label]="'Affecter le colis ' + parcel.id + ' au véhicule ' + vehicle.name"
+                  (click)="assign(parcel.id, vehicle.id)"
+                >
+                  → {{ vehicle.name }}
+                </button>
+              }
+            </span>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="muted">Tous les colis sont affectés.</p>
+    }
+  </section>
+</main>
