@@ -37,7 +37,7 @@
       <ul class="parcels">
         @for (parcel of fleet.unassignedParcels(); track parcel.id) {
           <li class="parcel">
-            <!-- Interpolation native {{ }} : la balise <img> est affichée comme du texte -->
+            <!-- Interpolation native : la balise img injectée est affichée comme du texte -->
             <span><strong>{{ parcel.id }}</strong> · {{ parcel.recipient }} · {{ parcel.weightKg }} kg</span>
             <span class="parcel__actions">
               @for (vehicle of fleet.vehicles(); track vehicle.id) {
