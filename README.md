@@ -2,24 +2,20 @@
 
 Outil d'aide au chargement permettant aux régulateurs d'affecter des colis à une flotte de véhicules électriques (Cargo-Bike 150 kg, e-Van 500 kg) en garantissant le respect strict de la charge utile maximale.
 
-> **Transparence** : ce projet a été réalisé avec l'aide de l'assistant IA Claude (Anthropic).
-
 ## Stack
 
-- Angular 22 — Standalone Components, `@Service()` + `inject()`, Signals (`signal`, `computed`, `input`, `output`), Control Flow `@if` / `@for`
-- TypeScript strict (`strict: true`, 0 `any`, 0 `@ts-ignore`)
-- Tests unitaires : `ng test` (Vitest)
+- Angular 22 — composants autonomes, `@Service()` et `inject()`, signaux (`signal`, `computed`, `input`, `output`), syntaxe de contrôle `@if` / `@for`
+- TypeScript en mode strict
+- Tests unitaires avec Vitest
 
 ## Lancement
 
 ```bash
-npm install     # installer les dépendances
-ng serve        # serveur de dev → http://localhost:4200
-ng test         # lancer les tests unitaires
-ng build        # build de production (dist/)
+npm install
+npm run start                 # http://localhost:4200
+npm test -- --watch=false     # exécuter les tests une fois
+npm run build                 # générer la version de production dans dist/
 ```
-
-(Sans Angular CLI global : `npx ng serve`, `npm test`, `npm run build`.)
 
 ## Structure
 
@@ -35,13 +31,13 @@ src/app/
 
 ## Règles métier
 
-- **Normalisation au chargement** : tout colis avec `weightKg <= 0` ou `NaN` est ramené à 1 kg, sans erreur. Un `vehicleId` inconnu est ramené à `null`.
+- **Normalisation au chargement** : tout colis dont le poids est inférieur ou égal à zéro, ou non fini (`NaN`, `Infinity`), est ramené à 1 kg. Un `vehicleId` inconnu est remplacé par `null`.
 - **Affectation (`assignParcel`)** : refusée si `charge actuelle + poids du colis > maxPayloadKg` ; le signal `errorMessage` est alors renseigné et affiché dans une alerte `role="alert"`.
 - **Indicateurs (`computed`)** : nombre de colis restant à affecter, poids total embarqué.
 
-## Jeu d'essai
+## Vérifications fonctionnelles
 
-| # | Cas testé | Données d'entrée | Action | Résultat attendu | Résultat obtenu |
+| # | Cas vérifié | Données d'entrée | Action | Résultat attendu | Résultat obtenu |
 |---|-----------|------------------|--------|------------------|-----------------|
 | 1 | Affectation nominale | PKG-103 (5 kg), Cargo-Bike à 20 / 150 kg | Clic « → Cargo-Bike » | Affectation acceptée, Cargo-Bike 25 / 150 kg, poids total 125 kg, 1 colis restant | ✅ Conforme |
 | 2 | Dépassement de poids bloqué | PKG-105 (200 kg), Cargo-Bike (max 150 kg) | Clic « → Cargo-Bike » | Affectation refusée, alerte « Capacité dépassée : charge maximale de 150 kg atteinte sur Cargo-Bike… », charge inchangée | ✅ Conforme |
@@ -50,7 +46,7 @@ src/app/
 
 Les cas 1, 2 et 4 sont aussi couverts par les tests unitaires (`fleet-dispatch.service.spec.ts`).
 
-## Accessibilité (RGAA)
+## Accessibilité
 
 - Boutons natifs `<button type="button">` avec `aria-label` explicite (ex. « Affecter le colis PKG-103 au véhicule Cargo-Bike »).
 - Navigation clavier complète (Tab / Entrée / Espace) avec focus visible (`:focus-visible`).
@@ -58,11 +54,10 @@ Les cas 1, 2 et 4 sont aussi couverts par les tests unitaires (`fleet-dispatch.s
 - Barre de charge exposée en `role="progressbar"` avec `aria-valuenow` / `aria-valuemax`.
 - Structure de titres hiérarchisée (`h1` → `h2` → `h3`), `lang="fr"`.
 
-## Technical note (English)
+## Fonctionnement technique
 
-The `FleetDispatchService` uses the `@Service()` decorator, so Angular creates one shared instance for the whole app.
-Components get it with `inject(FleetDispatchService)`, which is shorter and easier to read than constructor injection.
-The state is stored in Signals: `signal()` holds the parcels and the error message, and `computed()` updates the counters automatically when the data changes.
-The child component receives its data with `input.required()` and sends the parcel id back to the parent with `output()`, so the data flow is clear and typed.
-For security, all texts are displayed with `{{ }}` interpolation: Angular escapes HTML characters, so the XSS payload is shown as plain text and never executed.
-We never use `[innerHTML]`, which keeps the application safe by default.
+`FleetDispatchService` centralise l'état de la flotte et des colis. Le décorateur `@Service()` fournit une instance partagée, récupérée dans les composants avec `inject()`.
+
+Les données sont stockées dans des signaux (`signal()`), et les indicateurs sont recalculés avec `computed()`. Le composant de véhicule reçoit ses données avec `input.required()` et transmet les actions de retrait avec `output()`.
+
+Les textes sont affichés par interpolation Angular, qui échappe le HTML. La chaîne de test contenant une balise HTML est donc affichée comme du texte; le projet n'utilise pas `[innerHTML]`.
